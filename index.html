@@ -493,8 +493,8 @@
         const factorySounds = {
             'sine_bass_thump': { type: 'sine', frequency: 75, duration: 0.15, originalPitch: 75 },
             'triangle_fuzz_snap': { type: 'triangle', frequency: 240, duration: 0.12, originalPitch: 240 },
-            'square_hi_click':   { type: 'square', frequency: 900, duration: 0.04, originalPitch: 900 },
-            'sawtooth_buzz_lead':  { type: 'sawtooth', frequency: 220, duration: 0.30, originalPitch: 220 }
+            'square_hi_click': { type: 'square', frequency: 900, duration: 0.04, originalPitch: 900 },
+            'sawtooth_buzz_lead': { type: 'sawtooth', frequency: 220, duration: 0.30, originalPitch: 220 }
         };
 
         let userImportedBuffers = {}; 
@@ -643,7 +643,6 @@
             }
         }
 
-        // Convert base64 asset strings back into decodable runtime ArrayBuffers asynchronously
         async function loadSoundBufferFromBase64(name, base64Str, originalPitch) {
             initAudioContext();
             const binaryString = window.atob(base64Str);
@@ -667,7 +666,6 @@
             
             const arrayBuffer = await file.arrayBuffer();
             
-            // Generate standard binary string transformations safely
             let binary = '';
             const bytes = new Uint8Array(arrayBuffer);
             const len = bytes.byteLength;
@@ -699,7 +697,7 @@
                 if(row.steps.length < targetLength) {
                     while(row.steps.length < targetLength) row.steps.push([]);
                 }
-                else if(row.steps.length > targetLength) row.steps = row.slice(0, targetLength);
+                else if(row.steps.length > targetLength) row.steps = row.steps.slice(0, targetLength);
             });
             TOTAL_STEPS = targetLength;
         }
@@ -1003,12 +1001,10 @@
 
             document.querySelectorAll('.step-block, .matrix-cell').forEach(s => s.classList.remove('playing'));
 
-            // Play Metronome click if enabled on Quarter Notes
             if (metronomeOn && currentStep % 4 === 0) {
                 const clickOsc = audioCtx.createOscillator();
                 const clickGain = audioCtx.createGain();
                 clickOsc.type = 'triangle';
-                // Higher pitch for downbeat, regular pitch for other beats
                 clickOsc.frequency.setValueAtTime(currentStep === 0 ? 1200 : 800, audioCtx.currentTime);
                 clickGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
                 clickGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
@@ -1044,13 +1040,15 @@
             mainTimerId = setTimeout(scheduler, singleStepSec * 1000);
         }
 
-        // --- Network Peer-To-Peer Serialization Sync Protocol ---
+        // --- Network Serialization Sync Protocol Optimized for GitHub Pages (Secure WSS Connection) ---
         document.getElementById('connectOnlineBtn').addEventListener('click', () => {
             const roomCode = document.getElementById('syncRoomCode').value.trim();
             if (!roomCode) return alert("Please enter a room session key identifier.");
 
             const clientID = "client_" + Math.floor(Math.random() * 9999999);
-            mqttClient = new Paho.MQTT.Client("broker.hivemq.com", Number(8000), "/mqtt", clientID);
+            
+            // Reconfigured connection vectors to use secure SSL MQTT Over WebSockets on port 443
+            mqttClient = new Paho.MQTT.Client("broker.hivemq.com", Number(443), "/mqtt", clientID);
 
             currentSyncTopic = "uncle_beez_studio_channel_v3_" + roomCode;
 
@@ -1094,7 +1092,7 @@
                     mqttClient.subscribe(currentSyncTopic);
                     syncProjectToPartner();
                 },
-                useSSL: false,
+                useSSL: true, // Switched to true to resolve mixed-content errors on hosted environments
                 cleanSession: true
             });
         });
@@ -1117,7 +1115,7 @@
 
         // --- Core UI Actions and Event Hooks ---
         document.getElementById('playBtn').addEventListener('click', () => { initAudioContext(); if(!isPlaying) { isPlaying = true; document.getElementById('playBtn').classList.add('active'); scheduler(); } });
-        document.getElementById('stopBtn').addEventListener('stop', stopEngine);
+        document.getElementById('stopBtn').addEventListener('click', stopEngine);
         
         document.getElementById('metronomeBtn').addEventListener('click', () => {
             metronomeOn = !metronomeOn;
